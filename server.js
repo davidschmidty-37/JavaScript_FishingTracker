@@ -43,6 +43,17 @@ function isValidCatch(fish) {
         fish &&
         String(fish.species).trim() !== "" &&
         String(fish.location).trim() !== "" &&
+
+        // Latitude must be a number between -90 and 90 degrees.
+        Number.isFinite(Number(fish.latitude)) &&
+        Number(fish.latitude) >= -90 &&
+        Number(fish.latitude) <= 90 &&
+
+        // Longitude must be a number between -180 and 180 degrees.
+        Number.isFinite(Number(fish.longitude)) &&
+        Number(fish.longitude) >= -180 &&
+        Number(fish.longitude) <= 180 &&
+
         String(fish.lure).trim() !== "" &&
         String(fish.date).trim() !== "" &&
         Number.isFinite(Number(fish.length)) &&
@@ -267,6 +278,11 @@ app.post("/api/catches", async function (request, response) {
     const newCatch = {
         species: String(fish.species).trim(),
         location: String(fish.location).trim(),
+
+        // Convert coordinates to numbers before storing them in Firestore.
+        latitude: Number(fish.latitude),
+        longitude: Number(fish.longitude),
+
         length: Number(fish.length),
         lure: String(fish.lure).trim(),
         date: String(fish.date).trim()
@@ -304,6 +320,11 @@ app.post("/catches", async function (request, response) {
     const newCatch = {
         species: String(fish.species).trim(),
         location: String(fish.location).trim(),
+
+        // Convert coordinates to numbers before storing them in Firestore.
+        latitude: Number(fish.latitude),
+        longitude: Number(fish.longitude),
+
         length: Number(fish.length),
         lure: String(fish.lure).trim(),
         date: String(fish.date).trim()
@@ -328,6 +349,11 @@ app.put("/api/catches/:id", async function (request, response) {
     const updatedCatch = {
         species: request.body.species,
         location: request.body.location,
+
+        // Include the updated coordinates when editing a catch.
+        latitude: request.body.latitude,
+        longitude: request.body.longitude,
+
         length: request.body.length,
         lure: request.body.lure,
         date: request.body.date
@@ -343,6 +369,11 @@ app.put("/api/catches/:id", async function (request, response) {
 
     updatedCatch.species = String(updatedCatch.species).trim();
     updatedCatch.location = String(updatedCatch.location).trim();
+
+    // Convert edited coordinates to numbers before updating Firestore.
+    updatedCatch.latitude = Number(updatedCatch.latitude);
+    updatedCatch.longitude = Number(updatedCatch.longitude);
+
     updatedCatch.length = Number(updatedCatch.length);
     updatedCatch.lure = String(updatedCatch.lure).trim();
     updatedCatch.date = String(updatedCatch.date).trim();
@@ -425,6 +456,11 @@ app.get("/style.css", function (request, response) {
 
 app.get("/script.js", function (request, response) {
     response.sendFile(path.join(__dirname, "script.js"));
+});
+
+// Serves the ArcGIS fishing catch map.
+app.get("/map", function (request, response) {
+    response.sendFile(path.join(__dirname, "map.html"));
 });
 
 

@@ -89,6 +89,15 @@ async function addCatch() {
     // Find html element and read its value
     const species = document.getElementById("species").value.trim();
     const location = document.getElementById("location").value.trim();
+
+    // Read the coordinate values entered by the user.
+    const latitudeInput = document.getElementById("latitude").value;
+    const longitudeInput = document.getElementById("longitude").value;
+
+    // Convert the coordinate values from text into numbers.
+    const latitude = Number(latitudeInput);
+    const longitude = Number(longitudeInput);
+
     const lengthInput = document.getElementById("length").value;
     const length = Number(lengthInput);
     const lure = document.getElementById("lure").value.trim();
@@ -98,6 +107,14 @@ async function addCatch() {
     if (
         species === "" ||
         location === "" ||
+        latitudeInput.trim() === "" ||
+        longitudeInput.trim() === "" ||
+        !Number.isFinite(latitude) ||
+        latitude < -90 ||
+        latitude > 90 ||
+        !Number.isFinite(longitude) ||
+        longitude < -180 ||
+        longitude > 180 ||
         lure === "" ||
         date === "" ||
         lengthInput.trim() === "" ||
@@ -112,6 +129,11 @@ async function addCatch() {
     const newCatch = {
         species: species,
         location: location,
+
+        // Store the coordinates with the rest of the catch information.
+        latitude: latitude,
+        longitude: longitude,
+
         length: length,
         lure: lure,
         date: date
@@ -144,6 +166,11 @@ async function addCatch() {
 function clearForm() {
     document.getElementById("species").value = "";
     document.getElementById("location").value = "";
+
+    // Clear the coordinate fields after a catch is successfully saved.
+    document.getElementById("latitude").value = "";
+    document.getElementById("longitude").value = "";
+
     document.getElementById("length").value = "";
     document.getElementById("lure").value = "";
     document.getElementById("date").value = "";
@@ -248,9 +275,20 @@ function showEditForm(catchCard, fish) {
     // Creates inputs to recieve edits.
     const speciesInput = createEditInput("Species", fish.species);
     const locationInput = createEditInput("Location", fish.location);
+
+    // Create editable coordinate fields using the saved catch coordinates.
+    const latitudeInput = createEditInput("Latitude", fish.latitude);
+    const longitudeInput = createEditInput("Longitude", fish.longitude);
+
     const lengthInput = createEditInput("Length", fish.length);
     const lureInput = createEditInput("Lure or Fly", fish.lure);
     const dateInput = createEditInput("Date", fish.date);
+
+    // Allow decimal values for the coordinate inputs.
+    latitudeInput.type = "number";
+    latitudeInput.step = "any";
+    longitudeInput.type = "number";
+    longitudeInput.step = "any";
 
     lengthInput.type = "number";
     dateInput.type = "date";
@@ -262,6 +300,11 @@ function showEditForm(catchCard, fish) {
         const updatedCatch = {
             species: speciesInput.value.trim(),
             location: locationInput.value.trim(),
+
+            // Convert edited coordinate values into numbers before sending them.
+            latitude: Number(latitudeInput.value),
+            longitude: Number(longitudeInput.value),
+
             length: Number(lengthInput.value),
             lure: lureInput.value.trim(),
             date: dateInput.value
@@ -277,6 +320,8 @@ function showEditForm(catchCard, fish) {
     catchCard.appendChild(heading);
     catchCard.appendChild(speciesInput);
     catchCard.appendChild(locationInput);
+    catchCard.appendChild(latitudeInput);
+    catchCard.appendChild(longitudeInput);
     catchCard.appendChild(lengthInput);
     catchCard.appendChild(lureInput);
     catchCard.appendChild(dateInput);
@@ -302,6 +347,15 @@ async function updateCatch(id, updatedCatch) {
     if (
         updatedCatch.species === "" ||
         updatedCatch.location === "" ||
+
+        // Check that edited coordinates are valid geographic coordinates.
+        !Number.isFinite(updatedCatch.latitude) ||
+        updatedCatch.latitude < -90 ||
+        updatedCatch.latitude > 90 ||
+        !Number.isFinite(updatedCatch.longitude) ||
+        updatedCatch.longitude < -180 ||
+        updatedCatch.longitude > 180 ||
+
         updatedCatch.lure === "" ||
         updatedCatch.date === "" ||
         updatedCatch.length <= 0 ||

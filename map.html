@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fishing Catch Map</title>
+
+    <link
+        rel="stylesheet"
+        href="https://js.arcgis.com/5.2/esri/themes/light/main.css"
+    >
+
+    <style>
+        html,
+        body,
+        #map {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Provides a button for returning to the main Fishing Tracker page. */
+        #back-button {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            z-index: 1000;
+            padding: 11px 16px;
+            color: white;
+            background-color: #173f35;
+            border: 2px solid white;
+            border-radius: 6px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        #back-button:hover {
+            background-color: #26735a;
+        }
+    </style>
+
+    <script
+        type="module"
+        src="https://js.arcgis.com/5.2/"
+    ></script>
+</head>
+
+<body>
+
+    <!-- Sends the user back to the main Fishing Tracker page. -->
+    <button id="back-button" type="button">
+        Back to Fishing Tracker
+    </button>
+
+    <div id="map"></div>
+
+    <script type="module">
+        const [
+            WebMap,
+            MapView,
+            Graphic,
+            GraphicsLayer
+        ] = await $arcgis.import([
+            "@arcgis/core/WebMap.js",
+            "@arcgis/core/views/MapView.js",
+            "@arcgis/core/Graphic.js",
+            "@arcgis/core/layers/GraphicsLayer.js"
+        ]);
+
+        // Sends the user back to the main Fishing Tracker page.
+        document.getElementById("back-button").addEventListener(
+            "click",
+            function () {
+                window.location.assign("/");
+            }
+        );
+
+        // Load the public ArcGIS web map created for the Fishing Tracker.
+        const webMap = new WebMap({
+            portalItem: {
+                id: "911310781d94492bab19d60b6fccd9b6"
+            }
+        });
+
+        // Display the ArcGIS web map in the page.
+        const view = new MapView({
+            container: "map",
+            map: webMap,
+            center: [-111.778, 43.826],
+            zoom: 8
+        });
+
+        // Create a layer where the Firebase fishing catches will appear.
+        const catchesLayer = new GraphicsLayer({
+            title: "Fishing Catches"
+        });
+
+        webMap.add(catchesLayer);
+
+        // Load catch records from the existing Firebase API.
+        const response = await fetch("/api/catches");
+        const catches = await response.json();
+
+        // Convert each Firebase catch into an ArcGIS map marker.
+        const catchGraphics = catches
+            .filter(function (fish) {
+                return (
+                    Number.isFinite(Number(fish.latitude)) &&
+                    Number.isFinite(Number(fish.longitude))
+                );
+            })
+            .map(function (fish) {
+                return new Graphic({
+                    geometry: {
+                        type: "point",
+                        latitude: Number(fish.latitude),
+                        longitude: Number(fish.longitude)
+                    },
+
+                    attributes: fish,
+
+                    symbol: {
+                        type: "simple-marker",
+                        color: "#26735a",
+                        size: 10,
+                        outline: {
+                            color: "white",
+                            width: 1
+                        }
+                    },
+
+                    popupTemplate: {
+                        title: "{species}",
+                        content: [
+                            {
+                                type: "fields",
+                                fieldInfos: [
+                                    {
+                                        fieldName: "location",
+                                        label: "Location"
+                                    },
+                                    {
+                                        fieldName: "length",
+                                        label: "Length"
+                                    },
+                                    {
+                                        fieldName: "lure",
+                                        label: "Lure or Fly"
+                                    },
+                                    {
+                                        fieldName: "date",
+                                        label: "Date"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                });
+            });
+
+        // Add all Firebase catches to the ArcGIS map.
+        catchesLayer.addMany(catchGraphics);
+
+        // Zoom the map to the catch markers after they load.
+        view.when(function () {
+            if (catchGraphics.length > 0) {
+                view.goTo(catchGraphics);
+            }
+        });
+    </script>
+
+</body>
+</html>
